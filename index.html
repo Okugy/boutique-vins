@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mes ventes de vin</title>
+<style>
+  :root{--bg:#faf6f1;--card:#fff;--wine:#722f37;--ink:#2b2b2b;--mute:#7a7068;--line:#e8e0d6;--ok:#2e7d4f}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--wine);color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:20px}
+  nav{display:flex;gap:4px;padding:0 24px;background:#5c252c}
+  nav button{background:none;border:0;color:#e9d6d8;padding:12px 16px;cursor:pointer;font:inherit}
+  nav button.on{color:#fff;border-bottom:3px solid #fff}
+  main{max-width:1000px;margin:24px auto;padding:0 16px}
+  section{display:none}section.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .kpi b{display:block;font-size:22px;color:var(--wine)}
+  .kpi span{color:var(--mute);font-size:13px}
+  form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+  label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px}
+  input,select{padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit;min-width:110px}
+  button.primary{background:var(--wine);color:#fff;border:0;padding:9px 16px;border-radius:6px;cursor:pointer;font:inherit}
+  button.link{background:none;border:0;color:var(--wine);cursor:pointer;font:inherit;padding:0}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+  th{font-size:12px;color:var(--mute);text-transform:uppercase}
+  td.n,th.n{text-align:right}
+  .pos{color:var(--ok)}
+  h2{margin:0 0 10px;font-size:16px}
+  a{color:var(--wine)}
+  .old{text-decoration:line-through;color:var(--mute)}
+  .search{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0}
+  .search input{width:100%;font-size:17px;padding:12px 14px;border-radius:10px;border:2px solid var(--wine)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chips a{border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 12px;font-size:13px;color:var(--ink);text-decoration:none}
+  .sec h2{margin:28px 0 8px;padding-bottom:6px;border-bottom:3px solid var(--c);font-size:19px;display:flex;align-items:center;gap:10px}
+  .sec h2 small{color:var(--mute);font-weight:400;font-size:13px}
+  td.thumb{width:64px;padding:4px 0 4px 8px}
+  td.thumb img{display:block;width:52px;height:64px;object-fit:contain}
+  .hl{background:#fff1a8}
+  .tag{font-size:12px;color:var(--mute)}
+  .tag{font-size:12px;color:var(--mute)}
+  .deal{font-weight:600;color:var(--wine)}
+  #zoom{display:none;position:fixed;z-index:50;background:#fff;border:1px solid #e8e0d6;border-radius:8px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.28);pointer-events:none}
+  #zoom img{display:block;height:260px;width:auto;max-width:220px;object-fit:contain}
+  td.thumb img{cursor:zoom-in}
+  body:not(.authed) nav, body:not(.authed) main{display:none}
+  body.authed #login{display:none}
+  #login{max-width:420px;margin:60px auto;text-align:center}
+  #login p{color:var(--mute)}
+  #who{float:right;color:#fff;font-size:13px}
+  #who button{background:none;border:1px solid #fff;color:#fff;border-radius:6px;padding:3px 10px;cursor:pointer;margin-left:8px}
+</style>
+</head>
+<body>
+<header><h1>🍷 Mes ventes de vin</h1><span id="who" hidden><span id="whoMail"></span><button id="logout">Se déconnecter</button></span></header>
+<nav id="tabs">
+  <button data-t="ventes" class="on">Ventes</button>
+  <button data-t="catalogue">Catalogue</button>
+  <button data-t="fournisseurs">Fournisseurs</button>
+</nav>
+<div id="login" class="card"><h2>Connexion</h2><p id="loginMsg">Réservé aux personnes autorisées.</p><button class="primary" id="loginBtn">Se connecter avec Google</button></div>
+<main>
+
+<section id="ventes" class="on">
+  <div class="kpis" id="kpis"></div>
+  <div class="card">
+    <h2>Enregistrer une vente</h2>
+    <form id="saleForm">
+      <label>Date<input type="date" id="sDate" required></label>
+      <label>Vin<select id="sWine" required></select></label>
+      <label>Quantité<input type="number" id="sQty" min="1" value="1" required style="min-width:80px"></label>
+      <label>Prix unitaire (€)<input type="number" id="sPrice" step="0.01" min="0" required></label>
+      <label>Client<input id="sClient" placeholder="optionnel"></label>
+      <button class="primary">Ajouter</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Historique <button class="link" id="exportCsv" style="float:right">Exporter CSV</button></h2>
+    <table><thead><tr><th>Date</th><th>Vin</th><th>Fournisseur</th><th class="n">Qté</th><th class="n">Total</th><th class="n">Marge</th><th>Client</th><th></th></tr></thead>
+    <tbody id="salesBody"></tbody></table>
+  </div>
+  <div class="card">
+    <h2>Par fournisseur</h2>
+    <table><thead><tr><th>Fournisseur</th><th class="n">Bouteilles</th><th class="n">CA</th><th class="n">Marge</th></tr></thead>
+    <tbody id="supBody"></tbody></table>
+  </div>
+</section>
+
+<section id="catalogue">
+  <div class="card">
+    <h2>Ajouter un vin</h2>
+    <form id="wineForm">
+      <label>Nom<input id="wName" required style="min-width:220px"></label>
+      <label>Fournisseur<select id="wSup" required></select></label>
+      <label>Couleur<select id="wCol"><option>Blanc</option><option>Rosé</option><option>Rouge</option><option>Effervescent</option><option>Doux</option></select></label>
+      <label>Prix public (€)<input type="number" id="wPublic" step="0.01" min="0" required></label>
+      <label>Prix de vente (€)<input type="number" id="wSell" step="0.01" min="0" placeholder="auto"></label>
+      <button class="primary">Ajouter</button>
+    </form>
+  </div>
+  <div class="search">
+    <input id="cQ" type="search" placeholder="🔍 Rechercher un vin, un domaine, une appellation…">
+    <div class="chips" id="cChips"></div>
+  </div>
+  <div id="wineSections"></div>
+</section>
+
+<section id="fournisseurs">
+  <div class="card">
+    <h2>Fournisseurs et remises</h2>
+    <table><thead><tr><th>Nom</th><th>Catalogue</th><th class="n">Remise (%)</th></tr></thead>
+    <tbody id="supList"></tbody></table>
+  </div>
+</section>
+
+</main>
+<script src="firebase-config.js"></script>
+<script src="wines-data.js"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const DEFAULT_SUPPLIERS = [
+  {id:'madeleine', name:'La Madeleine Saint-Jean', url:'https://lamadeleinesaintjean.com/nosvins/', discount:10},
+  {id:'ormarine',  name:'Cave Or Marine',          url:'https://www.cave-ormarine.com/fr/vins',      discount:10},
+  {id:'pomerols',  name:'Cave de Pomérols',        url:'https://www.cave-pomerols.com/catalogue',    discount:20},
+  {id:'fonjoya',   name:'Fonjoya',                 url:'https://www.fonjoya.com/fr/2-e-boutique',    discount:10},
+  {id:'flores',    name:'Flores',                  url:'https://www.flores.vin/shop',                discount:10},
+];
+
+/* ---------- Règle de prix de vente ---------- */
+// Prix de vente conseillé à partir du prix d'achat (remise fournisseur déjà appliquée).
+function computeSellingPrice(costPrice) {
+  // TODO(human): définissez votre règle (coefficient, marge fixe, arrondi psychologique…)
+  return Math.round(costPrice * 100) / 100; // provisoire : vendu au prix coûtant
+}
+
+/* ---------- Données (partagées via Firebase) ---------- */
+// settings/main : remises par fournisseur + vins du relevé masqués ; wines : vins ajoutés à la main ; sales : ventes
+let suppliers = DEFAULT_SUPPLIERS.map(s => ({...s}));
+let customWines = [], hidden = [], sales = [], wines = [];
+const recompute = () => { wines = [...SEED_WINES.filter(w => !hidden.includes(w.id)), ...customWines]; render(); };
+const findWine = id => SEED_WINES.find(w => w.id === id) || customWines.find(w => w.id === id);
+let db = null;
+const fail = e => { console.error(e); alert("Action refusée ou impossible : " + (e.code || e.message)); };
+const $ = id => document.getElementById(id);
+const eur = n => n.toLocaleString('fr-FR', {style:'currency', currency:'EUR'});
+const supOf = id => suppliers.find(s => s.id === id);
+const costOf = w => w.publicPrice * (1 - (supOf(w.supplierId)?.discount ?? 0) / 100);
+const dealOf = w => Math.round(costOf(w) * 100) / 100;
+const sellOf = w => w.sellPrice ?? computeSellingPrice(costOf(w));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- Rendu ---------- */
+function render() {
+  const rows = sales.map(s => {
+    const w = findWine(s.wineId);
+    const cost = w ? costOf(w) * s.qty : 0;
+    return {...s, w, total: s.qty * s.price, margin: s.qty * s.price - cost};
+  }).sort((a, b) => b.date.localeCompare(a.date));
+
+  const ca = rows.reduce((t, r) => t + r.total, 0);
+  const marge = rows.reduce((t, r) => t + r.margin, 0);
+  const btl = rows.reduce((t, r) => t + r.qty, 0);
+  $('kpis').innerHTML = [
+    ['Chiffre d\'affaires', eur(ca)], ['Marge', eur(marge)],
+    ['Bouteilles vendues', btl], ['Panier moyen', eur(rows.length ? ca / rows.length : 0)]
+  ].map(([l, v]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+
+  $('salesBody').innerHTML = rows.map(r => `<tr>
+    <td>${r.date}</td><td>${esc(r.w?.name ?? '(supprimé)')}</td><td>${esc(supOf(r.w?.supplierId)?.name ?? '')}</td>
+    <td class="n">${r.qty}</td><td class="n">${eur(r.total)}</td><td class="n pos">${eur(r.margin)}</td>
+    <td>${esc(r.client)}</td><td><button class="link" data-del-sale="${r.id}">✕</button></td></tr>`).join('')
+    || '<tr><td colspan="8" style="color:var(--mute)">Aucune vente pour le moment.</td></tr>';
+
+  $('supBody').innerHTML = suppliers.map(s => {
+    const rs = rows.filter(r => r.w?.supplierId === s.id);
+    return `<tr><td>${esc(s.name)}</td><td class="n">${rs.reduce((t, r) => t + r.qty, 0)}</td>
+      <td class="n">${eur(rs.reduce((t, r) => t + r.total, 0))}</td>
+      <td class="n pos">${eur(rs.reduce((t, r) => t + r.margin, 0))}</td></tr>`;
+  }).join('');
+
+  renderCatalogue();
+
+  $('supList').innerHTML = suppliers.map(s => `<tr>
+    <td>${esc(s.name)}</td><td><a href="${s.url}" target="_blank" rel="noopener">${new URL(s.url).hostname}</a></td>
+    <td class="n"><input type="number" min="0" max="100" value="${s.discount}" data-disc="${s.id}" style="min-width:70px;width:70px"></td></tr>`).join('');
+
+  const supOpts = suppliers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  $('wSup').innerHTML = supOpts;
+  $('sWine').innerHTML = wines.map(w => `<option value="${w.id}">${esc(w.name)} — ${esc(supOf(w.supplierId)?.name)}</option>`).join('');
+  fillPrice();
+}
+
+const COLORS = [
+  ['Blanc','#e3c35b','Vins blancs'], ['Rosé','#e9908f','Vins rosés'], ['Rouge','#8a1c2b','Vins rouges'],
+  ['Effervescent','#d9c98a','Vins effervescents'], ['Doux','#c98a2b','Vins doux et liquoreux'], ['','#999','Autres vins']
+];
+const bottle = c => `<svg width="22" height="56" viewBox="0 0 22 56" role="img" aria-label="bouteille"><path d="M8 1h6v3l-.5 1v11c0 3 5 6 5 12v24a3 3 0 0 1-3 3H6.5a3 3 0 0 1-3-3V28c0-6 5-9 5-12V5L8 4z" fill="${c}" stroke="#2b2b2b" stroke-opacity=".35"/><rect x="4" y="30" width="14" height="14" rx="1" fill="#fff" fill-opacity=".85"/><rect x="8" y="1" width="6" height="4" fill="#c9a24b"/></svg>`;
+const thumb = (w, c) => w.img ? `<img src="${w.img}" alt="" loading="lazy" width="52" height="64">` : bottle(c);
+const hl = (s, q) => { s = esc(s); if (!q) return s;
+  const i = s.toLowerCase().indexOf(q); return i < 0 ? s : s.slice(0, i) + '<span class="hl">' + s.slice(i, i + q.length) + '</span>' + s.slice(i + q.length); };
+
+function renderCatalogue() {
+  const q = $('cQ').value.trim().toLowerCase();
+  const list = wines.filter(w => !q || ((w.name || '') + ' ' + (w.category || '') + ' ' + (w.color || '') + ' ' + (supOf(w.supplierId)?.name || '')).toLowerCase().includes(q));
+  let html = '', chips = '';
+  for (const [col, hex, title] of COLORS) {
+    const rows = list.filter(w => (w.color || '') === col).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    if (!rows.length) continue;
+    chips += `<a href="#c-${col || 'autres'}">${title} (${rows.length})</a>`;
+    html += `<div class="sec" id="c-${col || 'autres'}" style="--c:${hex}"><h2>${title} <small>${rows.length}</small></h2><div class="card"><table><thead><tr><th></th><th>Vin</th><th>Fournisseur</th><th class="n">Prix public</th><th class="n">Prix d'achat</th><th class="n">Prix de vente</th><th class="n">Marge/btl</th><th></th></tr></thead><tbody>` +
+      rows.map(w => `<tr><td class="thumb">${thumb(w, hex)}</td>
+        <td>${hl(w.name, q)}${w.format && !w.format.startsWith('carton') ? ' <span class="tag">' + esc(w.format) + '</span>' : ''}<br><span class="tag">${hl(w.category || '', q)}</span></td>
+        <td>${esc(supOf(w.supplierId)?.name)}</td>
+        <td class="n">${eur(w.publicPrice)}</td><td class="n">${eur(costOf(w))}</td>
+        <td class="n">${eur(sellOf(w))}</td><td class="n pos">${eur(sellOf(w) - costOf(w))}</td>
+        <td><button class="link" data-del-wine="${w.id}">✕</button></td></tr>`).join('') + '</tbody></table></div></div>';
+  }
+  $('wineSections').innerHTML = html || '<div class="card" style="color:var(--mute)">Aucun vin ne correspond.</div>';
+  $('cChips').innerHTML = chips;
+}
+
+function fillPrice() {
+  const w = wines.find(x => x.id === $('sWine').value);
+  if (w) $('sPrice').value = sellOf(w).toFixed(2);
+}
+
+/* ---------- Événements ---------- */
+$('tabs').onclick = e => {
+  const t = e.target.dataset.t; if (!t) return;
+  document.querySelectorAll('nav button, section').forEach(el => el.classList.remove('on'));
+  e.target.classList.add('on'); $(t).classList.add('on');
+};
+$('sWine').onchange = fillPrice;
+$('cQ').addEventListener('input', renderCatalogue);
+$('sDate').valueAsDate = new Date();
+
+$('saleForm').onsubmit = e => {
+  e.preventDefault();
+  if (!wines.length) return alert("Ajoutez d'abord un vin au catalogue.");
+  setDoc(doc(db, 'sales', uid()), {date: $('sDate').value, wineId: $('sWine').value,
+    qty: +$('sQty').value, price: +$('sPrice').value, client: $('sClient').value.trim()}).catch(fail);
+  $('sClient').value = ''; $('sQty').value = 1;
+};
+$('wineForm').onsubmit = e => {
+  e.preventDefault();
+  setDoc(doc(db, 'wines', uid()), {name: $('wName').value.trim(), supplierId: $('wSup').value, color: $('wCol').value, category: '', format: '',
+    publicPrice: +$('wPublic').value, sellPrice: $('wSell').value ? +$('wSell').value : null}).catch(fail);
+  e.target.reset();
+};
+document.body.addEventListener('click', e => {
+  const sd = e.target.dataset.delSale, wd = e.target.dataset.delWine;
+  if (sd) deleteDoc(doc(db, 'sales', sd)).catch(fail);
+  if (wd && confirm('Supprimer ce vin du catalogue ?')) {
+    if (customWines.some(w => w.id === wd)) deleteDoc(doc(db, 'wines', wd)).catch(fail);
+    else setDoc(doc(db, 'settings', 'main'), {hidden: arrayUnion(wd)}, {merge: true}).catch(fail);
+  }
+});
+document.body.addEventListener('change', e => {
+  const id = e.target.dataset.disc; if (!id) return;
+  setDoc(doc(db, 'settings', 'main'), {discounts: {[id]: +e.target.value}}, {merge: true}).catch(fail);
+});
+$('exportCsv').onclick = () => {
+  const lines = [['Date','Vin','Fournisseur','Quantité','Prix unitaire','Total','Client']];
+  sales.forEach(s => { const w = findWine(s.wineId);
+    lines.push([s.date, w?.name ?? '', supOf(w?.supplierId)?.name ?? '', s.qty, s.price, s.qty * s.price, s.client]); });
+  const csv = lines.map(l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], {type: 'text/csv'}));
+  a.download = 'ventes-vin.csv'; a.click();
+};
+
+/* ---------- Connexion et synchronisation ---------- */
+if (/VOTRE/.test(FIREBASE_CONFIG.apiKey)) {
+  $('loginMsg').textContent = "Firebase n'est pas encore configuré : renseignez firebase-config.js (voir LISEZMOI.md).";
+  $('loginBtn').disabled = true;
+} else {
+  const app = initializeApp(FIREBASE_CONFIG), auth = getAuth(app); db = getFirestore(app);
+  $('loginBtn').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(err => { $('loginMsg').textContent = "Connexion impossible : " + (err.code || err.message); });
+  $('logout').onclick = () => signOut(auth);
+  let unsubs = [];
+  onAuthStateChanged(auth, user => {
+    unsubs.forEach(u => u()); unsubs = [];
+    document.body.classList.toggle('authed', !!user); $('who').hidden = !user;
+    if (!user) return;
+    $('whoMail').textContent = user.email;
+    const denied = err => { document.body.classList.remove('authed'); $('who').hidden = true;
+      $('loginMsg').textContent = "Ce compte (" + user.email + ") n'est pas autorisé."; signOut(auth); console.error(err); };
+    unsubs.push(onSnapshot(doc(db, 'settings', 'main'), s => {
+      const d = s.data() || {};
+      suppliers = DEFAULT_SUPPLIERS.map(x => ({...x, discount: d.discounts?.[x.id] ?? x.discount}));
+      hidden = d.hidden || []; recompute();
+    }, denied));
+    unsubs.push(onSnapshot(collection(db, 'wines'), qs => { customWines = qs.docs.map(d => ({...d.data(), id: d.id})); recompute(); }, denied));
+    unsubs.push(onSnapshot(collection(db, 'sales'), qs => { sales = qs.docs.map(d => ({...d.data(), id: d.id})); render(); }, denied));
+  });
+}
+render();
+// Agrandissement de la photo au survol
+const zoom = document.createElement('div'); zoom.id = 'zoom'; zoom.innerHTML = '<img alt="">'; document.body.appendChild(zoom);
+const placeZoom = e => { const r = zoom.getBoundingClientRect();
+  zoom.style.left = Math.max(8, Math.min(e.clientX + 18, innerWidth - r.width - 8)) + 'px';
+  zoom.style.top = Math.max(8, Math.min(e.clientY - r.height / 2, innerHeight - r.height - 8)) + 'px'; };
+document.addEventListener('mouseover', e => { const im = e.target.closest && e.target.closest('td.thumb img'); if (!im) return;
+  zoom.firstChild.src = im.src; zoom.style.display = 'block'; placeZoom(e); });
+document.addEventListener('mousemove', e => { if (zoom.style.display === 'block') placeZoom(e); });
+document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('td.thumb img')) zoom.style.display = 'none'; });
+</script>
+</body>
+</html>

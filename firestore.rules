@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Seules les adresses Google listées ci-dessous peuvent lire et écrire.
+    // Remplacez-les par vos adresses, puis collez ce fichier dans Firestore > Règles > Publier.
+    // Ne mettez jamais vos vraies adresses dans une copie publiée sur GitHub.
+    function autorise() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email in ['ADRESSE1@gmail.com', 'ADRESSE2@gmail.com'];
+    }
+    match /{document=**} {
+      allow read, write: if autorise();
+    }
+  }
+}
